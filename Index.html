@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>a.s.k Aquarium</title>
+    <style>
+        /* --- GLOBAL STYLES & VARIABLES --- */
+        :root {
+            --primary-color: #4cb6d6;
+            --text-dark: #333;
+            --bg-light: #f9f9f9;
+        }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #fff;
+            color: var(--text-dark);
+            overflow-x: hidden;
+        }
+        * { box-sizing: border-box; }
+
+        /* --- VIEWS --- */
+        .view { display: none; min-height: 100vh; }
+        
+        /* --- STEP 1: WELCOME ANIMATION --- */
+        #welcome-view {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--primary-color);
+            color: white;
+            animation: fadeOut 0.5s ease 2.5s forwards;
+        }
+        .welcome-text {
+            font-size: 2rem;
+            font-weight: bold;
+            text-align: center;
+            animation: slideUp 1s ease forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        /* --- STEP 2: LOGIN PAGE --- */
+        #login-view {
+            background-color: var(--bg-light);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 1s ease forwards;
+        }
+        .login-box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .login-box h2 { color: var(--primary-color); margin-bottom: 20px;}
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group input {
+            width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; margin-top: 5px;
+        }
+        .btn {
+            background-color: var(--primary-color); color: white; border: none;
+            padding: 10px 20px; width: 100%; border-radius: 5px; cursor: pointer;
+            font-size: 16px; margin-top: 10px; transition: 0.2s;
+        }
+        .btn:hover { opacity: 0.9; }
+        .btn-google { background-color: #db4437; }
+        .auth-toggle-text { margin: 15px 0; font-size: 14px; }
+        .auth-toggle-link { color: var(--primary-color); text-decoration: none; font-weight: bold; cursor: pointer; }
+
+        /* --- STEP 3: MAIN SHOPPING SITE --- */
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 20px; border-bottom: 1px solid #eee;
+        }
+        .logo { font-size: 1.5rem; font-weight: bold; color: var(--primary-color); }
+        .search-bar { padding: 10px 20px; background: #f0f0f0; }
+        .search-bar input { width: 100%; border: none; background: transparent; outline: none; }
+        .hero {
+            background: linear-gradient(to right, #4cb6d6, #1e88e5);
+            color: white; text-align: center; padding: 40px 20px;
+        }
+        .section-title { text-align: center; margin: 30px 0; font-size: 1.8rem; }
+        
+        /* Categories Grid */
+        .categories { display: flex; justify-content: space-around; flex-wrap: wrap; padding: 10px; }
+        .category-item { text-align: center; margin: 10px; }
+        .category-circle {
+            width: 100px; height: 100px; background-color: #e0f7fa; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center; margin-bottom: 10px;
+            border: 2px solid var(--primary-color); overflow: hidden;
+        }
+        .category-circle img { width: 80%; height: 80%; object-fit: contain; }
+
+        /* Products Grid */
+        .products-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px; padding: 15px;
+        }
+        .product-card {
+            border: 1px solid #eee; border-radius: 8px; padding: 15px; text-align: center; cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .product-card:hover { transform: scale(1.02); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .product-card img { width: 100%; height: 120px; object-fit: contain; margin-bottom: 10px; }
+        .product-price { font-weight: bold; color: #333; margin: 10px 0; }
+        .btn-add {
+            background: white; border: 1px solid var(--primary-color); color: var(--primary-color);
+            padding: 5px 15px; border-radius: 20px; cursor: pointer;
+        }
+
+        footer { background: var(--bg-light); padding: 20px; text-align: center; border-top: 1px solid #eee;}
+
+        /* --- STEP 4 & 6: ADMIN PANEL --- */
+        #admin-view { padding: 20px; background: #f4f7f6; }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary-color); padding-bottom: 10px; margin-bottom: 20px;}
+        .admin-card { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .order-table { width: 100%; border-collapse: collapse; }
+        .order-table th, .order-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .order-table th { background-color: var(--primary-color); color: white; }
+        .remove-btn { background: #ff4d4d; color: white; border: none; padding: 5px 10px; cursor: pointer; border-radius: 3px;}
+
+        /* --- STEP 5: PRODUCT MODAL --- */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-content {
+            background: white; padding: 30px; border-radius: 10px; text-align: center;
+            max-width: 350px; width: 90%; position: relative;
+        }
+        .close-modal { position: absolute; top: 10px; right: 15px; font-size: 24px; cursor: pointer; color: #888; }
+        .modal-img { width: 200px; height: 200px; object-fit: contain; margin-bottom: 15px; }
+        .modal-title { font-size: 1.5rem; margin-bottom: 10px; }
+        .modal-price { font-size: 1.2rem; font-weight: bold; color: var(--text-dark); margin-bottom: 20px; }
+
+        /* Animations */
+        @keyframes fadeOut { to { opacity: 0; visibility: hidden; display: none; } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="welcome-view" class="view">
+        <div class="welcome-text">Welcome back to a.s.k aquarium</div>
+    </div>
+
+    <div id="login-view" class="view">
+        <div class="login-box">
+            <h2 id="form-title">Login to A.S.K</h2>
+            
+            <div id="firebase-warning" style="display:none; color: red; font-size: 12px; margin-bottom: 15px; padding: 10px; border: 1px solid red; background: #ffe6e6;">
+                Firebase Config is missing! Authentication will not work until you replace YOUR_API_KEY in the code.
+            </div>
+
+            <div class="input-group">
+                <label>Email ID</label>
+                <input type="email" id="login-email" placeholder="Enter your email" required>
+            </div>
+            <div class="input-group">
+                <label id="pass-label">Password</label>
+                <input type="password" id="login-password" placeholder="Enter password" required>
+            </div>
+            
+            <div class="input-group" id="confirm-pass-group" style="display: none;">
+                <label>Confirm Password</label>
+                <input type="password" id="confirm-password" placeholder="Confirm password">
+            </div>
+
+            <button class="btn" id="main-auth-btn" onclick="handleAuthAction()">Login</button>
+            
+            <p class="auth-toggle-text">
+                <span id="toggle-text">Don't have an account? </span>
+                <span class="auth-toggle-link" id="toggle-link" onclick="toggleAuthMode()">Sign Up</span>
+            </p>
+
+            <p>OR</p>
+            <button class="btn btn-google" onclick="handleGoogleLogin()">Continue with Google</button>
+        </div>
+    </div>
+
+    <div id="shop-view" class="view">
+        <header>
+            <div>&#9776;</div> <div class="logo">a.s.k Aquarium</div>
+            <button class="btn" style="width: auto; padding: 5px 15px; margin: 0; background-color: #333;" onclick="handleLogout()">Logout</button>
+        </header>
+        <div class="search-bar">
+            <input type="text" placeholder="Search products...">
+        </div>
+        
+        <div class="hero">
+            <h2>Explore the Wide Range Of Aquarium Products</h2>
+        </div>
+
+        <h3 class="section-title">Categories</h3>
+        <div class="categories">
+            <div class="category-item"><div class="category-circle"><img src="https://placehold.co/100x100?text=Tank" alt="Tank"></div>Fish Tanks</div>
+            <div class="category-item"><div class="category-circle"><img src="https://placehold.co/100x100?text=Food" alt="Food"></div>Fish Food</div>
+            <div class="category-item"><div class="category-circle"><img src="https://placehold.co/100x100?text=Filter" alt="Filter"></div>Filters</div>
+            <div class="category-item"><div class="category-circle"><img src="https://placehold.co/100x100?text=Decor" alt="Decor"></div>Decor</div>
+        </div>
+
+        <h3 class="section-title">Products</h3>
+        <div class="products-grid" id="product-container">
+            </div>
+
+        <footer>
+            <h3>Contact Us</h3>
+            <p>Email: info@askaquarium.com</p>
+            <p>Chennai, India</p>
+        </footer>
+    </div>
+
+    <div id="admin-view" class="view">
+        <div class="admin-header">
+            <h2>Admin Dashboard</h2>
+            <button class="btn" style="width: auto; margin:0; background-color: #333;" onclick="handleLogout()">Logout</button>
+        </div>
+
+        <div class="admin-card">
+            <h3>Customer Orders (<span id="order-count">0</span>)</h3>
+            <table class="order-table">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer Email</th>
+                        <th>Item Ordered</th>
+                        <th>Price</th>
+                    </tr>
+                </thead>
+                <tbody id="orders-list">
+                    </tbody>
+            </table>
+        </div>
+
+        <div class="admin-card">
+            <h3>Manage Inventory</h3>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <input type="text" id="new-prod-name" placeholder="Product Name" style="padding:5px;">
+                <input type="number" id="new-prod-price" placeholder="Price (₹)" style="padding:5px;">
+                <button class="btn" style="width:auto; margin:0;" onclick="addProduct()">Add Product</button>
+            </div>
+            <table class="order-table">
+                <thead><tr><th>Product Name</th><th>Price</th><th>Action</th></tr></thead>
+                <tbody id="admin-product-list">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="product-modal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <img id="modal-img" class="modal-img" src="" alt="Product">
+            <h2 id="modal-title" class="modal-title"></h2>
+            <div id="modal-price" class="modal-price"></div>
+            <button class="btn" id="modal-order-btn">Order Now</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { 
+            getAuth, signInWithPopup, GoogleAuthProvider, 
+            createUserWithEmailAndPassword, signInWithEmailAndPassword, 
+            onAuthStateChanged, signOut 
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        // IMPORTANT: REPLACE THIS ENTIRE OBJECT WITH YOUR FIREBASE PROJECT CONFIG
+        const firebaseConfig = {
+  apiKey: "AIzaSyDqx06z-nB8Dta0ihspJoouu31iIIq-hRo",
+  authDomain: "ask-dbb2b.firebaseapp.com",
+  projectId: "ask-dbb2b",
+  storageBucket: "ask-dbb2b.firebasestorage.app",
+  messagingSenderId: "834568479108",
+  appId: "1:834568479108:web:78f8fb3cd89b97cbf2bdd1"
+};
+
+        let app, auth, provider;
+        let isFirebaseValid = firebaseConfig.apiKey !== "YOUR_API_KEY";
+
+        if (isFirebaseValid) {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            provider = new GoogleAuthProvider();
+        }
+
+        // Database variables (Using Local Storage for Products/Orders for simplicity)
+        let products = JSON.parse(localStorage.getItem('ask_products')) || [
+            { id: 1, name: "Transparent Fish Bowl", price: 1250, img: "https://placehold.co/200x200?text=Fish+Bowl" },
+            { id: 2, name: "Aquarium Tank 15inch", price: 7699, img: "https://placehold.co/200x200?text=Tank" },
+            { id: 3, name: "Hang on Filter", price: 2600, img: "https://placehold.co/200x200?text=Filter" },
+            { id: 4, name: "Artificial Sea Plant", price: 999, img: "https://placehold.co/200x200?text=Plant" }
+        ];
+        let orders = JSON.parse(localStorage.getItem('ask_orders')) || [];
+        
+        let currentUserEmail = "";
+        let currentSelectedProduct = null;
+        let welcomeAnimationDone = false;
+        let currentFirebaseUser = null;
+        let isSignUpMode = false;
+
+        // UI Initialization
+        setTimeout(() => {
+            welcomeAnimationDone = true;
+            document.getElementById('welcome-view').style.display = 'none';
+            if (!isFirebaseValid) {
+                document.getElementById('firebase-warning').style.display = 'block';
+            }
+            routeUser(); 
+        }, 3000);
+
+        if (isFirebaseValid) {
+            onAuthStateChanged(auth, (user) => {
+                currentFirebaseUser = user;
+                if (welcomeAnimationDone) routeUser();
+            });
+        }
+
+        function routeUser() {
+            document.getElementById('login-view').style.display = 'none';
+            document.getElementById('shop-view').style.display = 'none';
+            document.getElementById('admin-view').style.display = 'none';
+
+            if (currentFirebaseUser) {
+                currentUserEmail = currentFirebaseUser.email;
+                if (currentUserEmail === 'shakeer8248@gmail.com') {
+                    document.getElementById('admin-view').style.display = 'block';
+                    renderAdminPanel();
+                } else {
+                    document.getElementById('shop-view').style.display = 'block';
+                    renderShop();
+                }
+            } else {
+                currentUserEmail = "";
+                document.getElementById('login-view').style.display = 'flex';
+                document.getElementById('login-email').value = '';
+                document.getElementById('login-password').value = '';
+                document.getElementById('confirm-password').value = '';
+            }
+        }
+
+        // --- AUTHENTICATION LOGIC ---
+        window.toggleAuthMode = () => {
+            isSignUpMode = !isSignUpMode;
+            
+            const confirmGroup = document.getElementById('confirm-pass-group');
+            const mainBtn = document.getElementById('main-auth-btn');
+            const formTitle = document.getElementById('form-title');
+            const toggleText = document.getElementById('toggle-text');
+            const toggleLink = document.getElementById('toggle-link');
+            const passLabel = document.getElementById('pass-label');
+
+            if (isSignUpMode) {
+                confirmGroup.style.display = 'block';
+                mainBtn.innerText = 'Create Account';
+                formTitle.innerText = 'Sign Up for A.S.K';
+                toggleText.innerText = 'Already have an account? ';
+                toggleLink.innerText = 'Login';
+                passLabel.innerText = 'New Password';
+            } else {
+                confirmGroup.style.display = 'none';
+                mainBtn.innerText = 'Login';
+                formTitle.innerText = 'Login to A.S.K';
+                toggleText.innerText = "Don't have an account? ";
+                toggleLink.innerText = 'Sign Up';
+                passLabel.innerText = 'Password';
+            }
+        };
+
+        window.handleAuthAction = () => {
+            if (!isFirebaseValid) return alert("Please configure Firebase keys in the code first.");
+            if (isSignUpMode) {
+                handleEmailSignUp();
+            } else {
+                handleEmailLogin();
+            }
+        };
+
+        function handleEmailSignUp() {
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-password').value;
+            const confirmPass = document.getElementById('confirm-password').value;
+
+            if(!email || !pass || !confirmPass) return alert("Please fill in all fields.");
+            if(pass !== confirmPass) return alert("Passwords do not match. Please try again.");
+            if(pass.length < 6) return alert("Password must be at least 6 characters long.");
+            
+            createUserWithEmailAndPassword(auth, email, pass)
+                .then(() => { alert("Account created successfully!"); })
+                .catch((error) => { 
+                    if (error.code === 'auth/email-already-in-use') {
+                        alert("It's already in use! This email has an account. Please click 'Login' to sign in.");
+                    } else {
+                        alert("Error: " + error.message); 
+                    }
+                });
+        }
+
+        function handleEmailLogin() {
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-password').value;
+            if(!email || !pass) return alert("Please enter your email and password.");
+
+            signInWithEmailAndPassword(auth, email, pass)
+                .catch((error) => { 
+                    if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+                        alert("No user found with these credentials. Please check your spelling or Sign Up.");
+                    } else if (error.code === 'auth/wrong-password') {
+                        alert("Incorrect password. Please try again.");
+                    } else {
+                        alert("Login failed: " + error.message); 
+                    }
+                });
+        }
+
+        window.handleGoogleLogin = () => {
+            if (!isFirebaseValid) return alert("Please configure Firebase keys in the code first.");
+            signInWithPopup(auth, provider)
+                .catch((error) => { alert("Google login failed: " + error.message); });
+        };
+
+        window.handleLogout = () => { 
+            if (isFirebaseValid) signOut(auth); 
+        };
+
+        // --- SHOP & ADMIN FUNCTIONS ---
+        function renderShop() {
+            const container = document.getElementById('product-container');
+            container.innerHTML = '';
+            products.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.onclick = () => window.openModal(p);
+                card.innerHTML = `
+                    <img src="${p.img}" alt="${p.name}">
+                    <div>${p.name}</div>
+                    <div class="product-price">₹${p.price.toLocaleString()}</div>
+                    <button class="btn-add">View</button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        window.openModal = (product) => {
+            currentSelectedProduct = product;
+            document.getElementById('modal-title').innerText = product.name;
+            document.getElementById('modal-price').innerText = `₹${product.price.toLocaleString()}`;
+            document.getElementById('modal-img').src = product.img;
+            document.getElementById('modal-order-btn').onclick = window.placeOrder;
+            document.getElementById('product-modal').style.display = 'flex';
+        };
+
+        window.closeModal = () => {
+            document.getElementById('product-modal').style.display = 'none';
+            currentSelectedProduct = null;
+        };
+
+        window.placeOrder = () => {
+            if (!currentSelectedProduct) return;
+            const newOrder = {
+                orderId: 'ORD' + Math.floor(Math.random() * 10000),
+                customerEmail: currentUserEmail,
+                itemName: currentSelectedProduct.name,
+                price: currentSelectedProduct.price,
+                date: new Date().toISOString()
+            };
+            orders.push(newOrder);
+            localStorage.setItem('ask_orders', JSON.stringify(orders));
+            alert('Order placed successfully! The admin has received your order.');
+            window.closeModal();
+        };
+
+        function renderAdminPanel() {
+            document.getElementById('order-count').innerText = orders.length;
+            const orderList = document.getElementById('orders-list');
+            orderList.innerHTML = '';
+            orders.forEach(o => {
+                orderList.innerHTML += `
+                    <tr>
+                        <td>${o.orderId}</td>
+                        <td>${o.customerEmail}</td>
+                        <td>${o.itemName}</td>
+                        <td>₹${o.price.toLocaleString()}</td>
+                    </tr>
+                `;
+            });
+
+            const adminProdList = document.getElementById('admin-product-list');
+            adminProdList.innerHTML = '';
+            products.forEach(p => {
+                adminProdList.innerHTML += `
+                    <tr>
+                        <td>${p.name}</td>
+                        <td>₹${p.price.toLocaleString()}</td>
+                        <td><button class="remove-btn" onclick="removeProduct(${p.id})">Remove</button></td>
+                    </tr>
+                `;
+            });
+        }
+
+        window.addProduct = () => {
+            const name = document.getElementById('new-prod-name').value;
+            const price = document.getElementById('new-prod-price').value;
+            if (!name || !price) return alert("Please enter name and price.");
+
+            const newProd = {
+                id: Date.now(),
+                name: name,
+                price: parseInt(price),
+                img: "https://placehold.co/200x200?text=New+Item"
+            };
+            products.push(newProd);
+            localStorage.setItem('ask_products', JSON.stringify(products));
+            document.getElementById('new-prod-name').value = '';
+            document.getElementById('new-prod-price').value = '';
+            renderAdminPanel();
+        };
+
+        window.removeProduct = (id) => {
+            products = products.filter(p => p.id !== id);
+            localStorage.setItem('ask_products', JSON.stringify(products));
+            renderAdminPanel();
+        };
+    </script>
+</body>
+</html>
+       
